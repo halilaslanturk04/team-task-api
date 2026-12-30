@@ -3,7 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using TeamTaskApi.Data;
 using TeamTaskApi.Middleware;
 
-var builder = WebApplication.CreateBuilder(args);
+var benchmark = args.Contains("--benchmark");
+var builder = WebApplication.CreateBuilder(args.Where(a => a != "--benchmark").ToArray());
 
 
 builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
@@ -24,7 +25,19 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     )
 );
 builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<ReportService>();
 var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+    if (benchmark)
+    {
+        await ReportBenchmark.RunAsync(db, scope.ServiceProvider.GetRequiredService<ReportService>());
+        return;
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {
