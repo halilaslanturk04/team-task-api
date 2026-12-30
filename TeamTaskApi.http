@@ -1,6 +1,99 @@
-@TeamTaskApi_HostAddress = http://localhost:5257
+@baseUrl = http://localhost:5257
+@userId = 1
+@taskId = 1
+@subtaskId = 1
 
-GET {{TeamTaskApi_HostAddress}}/weatherforecast/
-Accept: application/json
+### Users
+GET {{baseUrl}}/api/users
+X-User-Id: {{userId}}
 
-###
+### Create task: copy the resulting id into taskId above
+POST {{baseUrl}}/api/tasks
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "title": "Create registration API",
+  "assigneeId": 2,
+  "priority": "High",
+  "dueDate": "2027-01-15T18:00:00Z"
+}
+
+### List and filter
+GET {{baseUrl}}/api/tasks?assigneeId=2&status=To%20Do&page=1&pageSize=10
+X-User-Id: {{userId}}
+
+### Get one task
+GET {{baseUrl}}/api/tasks/{{taskId}}
+X-User-Id: {{userId}}
+
+### Update task
+PUT {{baseUrl}}/api/tasks/{{taskId}}
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "title": "Update registration API",
+  "assigneeId": 2,
+  "priority": "Medium",
+  "dueDate": "2027-01-15T18:00:00Z"
+}
+
+### Add subtask: copy id into subtaskId above
+POST {{baseUrl}}/api/tasks/{{taskId}}/subtasks
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "title": "Add validation"
+}
+
+### List subtasks
+GET {{baseUrl}}/api/tasks/{{taskId}}/subtasks
+X-User-Id: {{userId}}
+
+### Start as assignee
+PATCH {{baseUrl}}/api/tasks/{{taskId}}/status
+X-User-Id: 2
+Content-Type: application/json
+
+{
+  "status": "In Progress"
+}
+
+### Reject completion while subtask is incomplete (409)
+PATCH {{baseUrl}}/api/tasks/{{taskId}}/status
+X-User-Id: 2
+Content-Type: application/json
+
+{
+  "status": "Done"
+}
+
+### Complete subtask
+PATCH {{baseUrl}}/api/tasks/{{taskId}}/subtasks/{{subtaskId}}/complete
+X-User-Id: {{userId}}
+
+### Complete task as admin
+PATCH {{baseUrl}}/api/tasks/{{taskId}}/status
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "status": "Done"
+}
+
+### History
+GET {{baseUrl}}/api/tasks/{{taskId}}/history
+X-User-Id: {{userId}}
+
+### Workload
+GET {{baseUrl}}/api/reports/workload
+X-User-Id: {{userId}}
+
+### Delete the example task (204)
+DELETE {{baseUrl}}/api/tasks/{{taskId}}
+X-User-Id: {{userId}}
+
+### Missing user test (401)
+GET {{baseUrl}}/api/users
