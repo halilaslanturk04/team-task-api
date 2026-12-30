@@ -27,14 +27,14 @@ public class ReportService
                 GROUP BY "AssigneeId"
             ), durations AS (
                 SELECT t."AssigneeId",
-                    AVG(EXTRACT(EPOCH FROM (finish."ChangedAt" - start."ChangedAt")) / 60)::double precision AS average_minutes
+                    AVG(EXTRACT(EPOCH FROM (finished."ChangedAt" - started."ChangedAt")) / 60)::double precision AS average_minutes
                 FROM "Tasks" t
-                JOIN "StatusHistories" finish ON finish."TeamTaskId" = t."Id"
-                    AND finish."OldStatus" = 'In Progress' AND finish."NewStatus" = 'Done'
-                JOIN "StatusHistories" start ON start."TeamTaskId" = t."Id"
-                    AND start."NewStatus" = 'In Progress'
-                WHERE t."Status" = 'Done' AND finish."ChangedAt" >= {cutoff}
-                    AND finish."ChangedAt" <= {now}
+                JOIN "StatusHistories" finished ON finished."TeamTaskId" = t."Id"
+                    AND finished."OldStatus" = 'In Progress' AND finished."NewStatus" = 'Done'
+                JOIN "StatusHistories" started ON started."TeamTaskId" = t."Id"
+                    AND started."NewStatus" = 'In Progress'
+                WHERE t."Status" = 'Done' AND finished."ChangedAt" >= {cutoff}
+                    AND finished."ChangedAt" <= {now}
                 GROUP BY t."AssigneeId"
             )
             SELECT u."Id" AS "UserId", u."Name" AS "Name",
