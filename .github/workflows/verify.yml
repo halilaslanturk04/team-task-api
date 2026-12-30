@@ -1,0 +1,56 @@
+name: API verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: team_task_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d team_task_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=team_task_test;Username=postgres;Password=local_test_only
+      ASPNETCORE_ENVIRONMENT: Development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build
+      - name: API integration tests
+        shell: bash
+        run: |
+          dotnet run --no-build > /tmp/team-task-api.log 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl -fsS -H 'X-User-Id: 1' http://localhost:5257/api/users >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          if ! python3 tests/test_api.py; then
+            cat /tmp/team-task-api.log
+            exit 1
+          fi
+      - name: Workload benchmark
+        run: dotnet run --no-build -- --benchmark
