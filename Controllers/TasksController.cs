@@ -22,7 +22,7 @@ public class TasksController : ControllerBase
         var task = await _service.CreateAsync(request);
 
         if (task == null)
-            return BadRequest(new { message = "Assignee not found." });
+                return BadRequest(new { message = "Assignee not found." });
 
         return CreatedAtAction(
             nameof(GetTask),
@@ -57,23 +57,23 @@ public class TasksController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetTasks(
-    string? status = null,
-    int? assigneeId = null,
-    int page = 1,
-    int pageSize = 10)
+        string? status = null,
+        int? assigneeId = null,
+        int page = 1,
+        int pageSize = 10)
     {
         if (page < 1 || pageSize < 1 || pageSize > 100 ||
-        (long)(page - 1) * pageSize > int.MaxValue)
-        return BadRequest(new { message = "Invalid pagination values." });
+            (long)(page - 1) * pageSize > int.MaxValue)
+            return BadRequest(new { message = "Invalid pagination values." });
 
         if (status != null &&
-        status != "To Do" &&
-        status != "In Progress" &&
-        status != "Done")
-        return BadRequest(new { message = "Invalid status." });
+            status != "To Do" &&
+            status != "In Progress" &&
+            status != "Done")
+            return BadRequest(new { message = "Invalid status." });
 
         var result = await _service.GetAllAsync(
-        status, assigneeId, page, pageSize
+            status, assigneeId, page, pageSize
         );
 
         return Ok(new
@@ -87,15 +87,12 @@ public class TasksController : ControllerBase
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateTask(
-    int id, TaskWriteRequest request)
+        int id, TaskWriteRequest request)
     {
         var result = await _service.UpdateAsync(id, request);
 
         if (result.Task == null)
-        return StatusCode(
-            result.StatusCode,
-            new { message = result.Error }
-        );
+            return StatusCode(result.StatusCode, new { message = result.Error });
 
         return Ok(ToResponse(result.Task));
     }
@@ -106,20 +103,19 @@ public class TasksController : ControllerBase
         var deleted = await _service.DeleteAsync(id);
 
         if (!deleted)
-        return NotFound(new { message = "Task not found." });
+            return NotFound(new { message = "Task not found." });
 
         return NoContent();
     }
 
     [HttpPost("{taskId:int}/subtasks")]
     public async Task<IActionResult> AddSubtask(
-    int taskId, CreateSubtaskRequest request)
+        int taskId, CreateSubtaskRequest request)
     {
         var result = await _service.AddSubtaskAsync(taskId, request);
 
         if (result.Item == null)
-        return StatusCode(result.StatusCode,
-            new { message = result.Error });
+            return StatusCode(result.StatusCode, new { message = result.Error });
 
         return StatusCode(201, ToSubtaskResponse(result.Item));
     }
@@ -130,20 +126,20 @@ public class TasksController : ControllerBase
         var items = await _service.GetSubtasksAsync(taskId);
 
         if (items == null)
-        return NotFound(new { message = "Task not found." });
+            return NotFound(new { message = "Task not found." });
 
         return Ok(items.Select(ToSubtaskResponse));
     }
 
     [HttpPatch("{taskId:int}/subtasks/{subtaskId:int}/complete")]
     public async Task<IActionResult> CompleteSubtask(
-    int taskId, int subtaskId)
+        int taskId, int subtaskId)
     {
         var subtask = await _service.CompleteSubtaskAsync(
         taskId, subtaskId);
 
         if (subtask == null)
-        return NotFound(new { message = "Subtask not found." });
+            return NotFound(new { message = "Subtask not found." });
 
         return Ok(ToSubtaskResponse(subtask));
     }
@@ -158,6 +154,7 @@ public class TasksController : ControllerBase
             subtask.IsCompleted
         };
     }
+
     [HttpPatch("{id:int}/status")]
     public async Task<IActionResult> ChangeStatus(int id, ChangeStatusRequest request)
     {
